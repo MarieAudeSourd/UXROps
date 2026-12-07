@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Research Phase Selector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: one narrow column, one question group per screen, a three-stop trail on top. */
+:root {
+  --bg: #fffcf8;
+  --surface: #ffffff;
+  --ink: #2b1838;
+  --muted: #6d5a78;
+  --line: #e9dff0;
+  --violet: #6700bf;
+  --violet-soft: #f3eafc;
+  --magenta: #e3036f;
+  --focus: #9227ee;
+  --display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17101d; --surface: #211829; --ink: #f2eaf7; --muted: #b7a6c4; --line: #3a2c47;
+    --violet: #c79bff; --violet-soft: #2e2140; --magenta: #ff5ca3; --focus: #d3b0ff; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17101d; --surface: #211829; --ink: #f2eaf7; --muted: #b7a6c4; --line: #3a2c47;
+  --violet: #c79bff; --violet-soft: #2e2140; --magenta: #ff5ca3; --focus: #d3b0ff; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--ink); font: 400 1rem/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 64px;
+}
+.wrap { max-width: 640px; margin: 0 auto; display: grid; gap: 24px; }
+header { display: grid; gap: 10px; }
+.eyebrow { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--magenta); font-weight: 700; }
+h1 { font: 700 clamp(1.8rem, 5vw, 2.4rem)/1.1 var(--display); color: var(--violet); margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 60ch; }
+
+.trail { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.trail li { flex: 1; display: grid; gap: 6px; font-size: .8rem; color: var(--muted); }
+.trail li::before { content: ""; height: 4px; border-radius: 2px; background: var(--line); }
+.trail li.done::before, .trail li.now::before { background: var(--violet); }
+.trail li.now { color: var(--ink); font-weight: 700; }
+
+form, .result { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 28px clamp(18px, 4vw, 32px); display: grid; gap: 28px; }
+h2 { font: 700 1.35rem/1.2 var(--display); margin: 0; color: var(--violet); }
+fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; min-width: 0; }
+legend { font-weight: 700; font-size: 1.05rem; padding: 0; margin-bottom: 10px; }
+.req { color: var(--magenta); margin-left: 2px; }
+
+.choice { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.choice:hover { border-color: var(--violet); }
+.choice:has(input:checked) { border-color: var(--violet); background: var(--violet-soft); }
+.choice input { accent-color: var(--violet); margin: 3px 0 0; width: 18px; height: 18px; flex: none; }
+
+.scale { display: grid; gap: 8px; }
+.scale-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.scale-row label { position: relative; }
+.scale-row input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.scale-row span { display: grid; place-items: center; height: 46px; border: 1px solid var(--line); border-radius: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.scale-row label:hover span { border-color: var(--violet); }
+.scale-row input:checked + span { background: var(--violet); border-color: var(--violet); color: var(--surface); }
+.scale-row input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ends { display: flex; justify-content: space-between; gap: 16px; font-size: .85rem; color: var(--muted); }
+.ends span:last-child { text-align: right; }
+
+.error { color: var(--magenta); font-size: .9rem; font-weight: 700; margin: 0; }
+.actions { display: flex; gap: 12px; justify-content: space-between; flex-wrap: wrap; }
+button { font: 700 1rem var(--body); border-radius: 999px; padding: 12px 24px; cursor: pointer; border: 2px solid var(--violet); }
+.primary { background: var(--violet); color: var(--surface); }
+.secondary { background: transparent; color: var(--violet); }
+button:focus-visible, .choice:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.verdict { display: grid; gap: 8px; }
+.verdict .tag { justify-self: start; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--magenta); }
+.verdict strong { font: 700 clamp(2rem, 6vw, 2.6rem)/1 var(--display); color: var(--violet); }
+.result p { margin: 0; max-width: 60ch; }
+.result h3 { font: 700 1rem var(--display); margin: 0 0 8px; }
+.result ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+dl { margin: 0; display: grid; gap: 10px; }
+dl div { display: grid; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+dt { font-size: .85rem; color: var(--muted); }
+dd { margin: 0; font-weight: 700; }
+.note { font-size: .85rem; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .screen { animation: in .25s ease-out; } @keyframes in { from { transform: translateY(6px); } } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">UX research method selector</span>
+    <h1>What research phase are you in?</h1>
+    <p class="lede">Find the research method that suits your project (experiment, evaluative or explorative), based on what you already know about the problem and about possible solutions.</p>
+  </header>
+
+  <ol class="trail" id="trail" aria-label="Progress">
+    <li data-step="phase">Project phase</li>
+    <li data-step="path">Your path</li>
+    <li data-step="result">Result</li>
+  </ol>
+
+  <main id="app"></main>
+</div>
+
+<script>
+const GOALS = [
+  "Learn what users need or struggle with",
+  "See if people can use our design easily",
+  "Compare different designs or features",
+  "Find new ideas or opportunities",
+  "Check if a guess about user behaviour is true"
+];
+const PHASES = [
+  "Just starting / Exploring ideas",
+  "Creating and testing early concepts",
+  "Improving a design that’s almost ready",
+  "Making changes after launch"
+];
+const PROBLEM = { q: "How much do you know about the problem you’re solving?", lo: "Not much at all", hi: "I know a lot" };
+const SOLUTION = { q: "How much do you know about possible solutions?", lo: "No ideas yet", hi: "We know exactly what we want to do" };
+
+const SECTIONS = {
+  phase: { title: "Project phase", step: "phase", fields: [{ id: "phase", type: "radio", q: "Where are you in your project?", options: PHASES }],
+           next: a => a.phase === PHASES[0] ? "explorative" : "evaluative" },
+  explorative: { title: "Explorative path", step: "path", fields: [
+      { id: "goal", type: "radio", q: "What’s your main goal right now?", options: GOALS },
+      { id: "problem", type: "scale", ...PROBLEM },
+      { id: "solution", type: "scale", ...SOLUTION } ], next: () => "result" },
+  evaluative: { title: "Evaluative path", step: "path", fields: [
+      { id: "goal", type: "radio", q: "What’s your main goal right now?", options: GOALS },
+      { id: "solution", type: "scale", ...SOLUTION } ], next: () => "result" }
+};
+
+const METHODS = {
+  Explorative: {
+    why: "You are still learning about the problem space. Research now should open up the problem, not test a solution.",
+    methods: ["User interviews", "Contextual inquiry or field visits", "Diary studies", "Competitor and desk research"]
+  },
+  Evaluative: {
+    why: "You have a design or concept to look at. Research now should check whether people can use it and understand it.",
+    methods: ["Moderated usability testing", "Unmoderated task-based tests", "Concept or first-click testing", "Heuristic review of the copy and flow"]
+  },
+  Experiment: {
+    why: "You have specific options or a specific assumption to check. Research now should measure the difference between them.",
+    methods: ["A/B or multivariate test", "Fake-door or painted-door test", "Preference test with a defined metric", "Analytics review before and after a change"]
+  }
+};
+
+let answers = {};
+let history = [];
+let current = "phase";
+let showErrors = false;
+const app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function recommend(a) {
+  const goal = a.goal, sol = Number(a.solution), prob = a.problem === undefined ? null : Number(a.problem);
+  const testing = goal === GOALS[2] || goal === GOALS[4];
+  const discovering = goal === GOALS[0] || goal === GOALS[3];
+  if (testing && (sol >= 3 || a.phase === PHASES[3])) return "Experiment";
+  if (discovering || (prob !== null && prob <= 2) || sol <= 1) return "Explorative";
+  return "Evaluative";
+}
+
+function setTrail(step) {
+  const order = ["phase", "path", "result"];
+  const i = order.indexOf(step);
+  document.querySelectorAll("#trail li").forEach((li, n) => {
+    li.className = n < i ? "done" : n === i ? "now" : "";
+    if (n === i) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+  });
+}
+
+function fieldHTML(f) {
+  const missing = showErrors && answers[f.id] === undefined;
+  const err = missing ? `<p class="error" id="${f.id}-err">Choose an answer to continue.</p>` : "";
+  const desc = missing ? ` aria-describedby="${f.id}-err"` : "";
+  if (f.type === "radio") {
+    return `<fieldset${desc}><legend>${esc(f.q)}<span class="req" aria-hidden="true">*</span></legend>${err}
+      ${f.options.map((o, i) => `<label class="choice"><input type="radio" id="${f.id}-${i}" name="${f.id}" value="${esc(o)}" ${answers[f.id] === o ? "checked" : ""} required><span>${esc(o)}</span></label>`).join("")}
+    </fieldset>`;
+  }
+  return `<fieldset class="scale"${desc}><legend>${esc(f.q)}<span class="req" aria-hidden="true">*</span></legend>${err}
+    <div class="scale-row">${[0,1,2,3,4,5].map(n => `<label><input type="radio" id="${f.id}-${n}" name="${f.id}" value="${n}" aria-label="${n}${n===0?" ("+esc(f.lo)+")":n===5?" ("+esc(f.hi)+")":""}" ${String(answers[f.id]) === String(n) ? "checked" : ""} required><span>${n}</span></label>`).join("")}</div>
+    <div class="ends" aria-hidden="true"><span>0 · ${esc(f.lo)}</span><span>5 · ${esc(f.hi)}</span></div>
+  </fieldset>`;
+}
+
+function render() {
+  if (current === "result") return renderResult();
+  const s = SECTIONS[current];
+  setTrail(s.step);
+  app.innerHTML = `<form class="screen" id="form-${current}" novalidate>
+    <h2>${esc(s.title)}</h2>
+    ${s.fields.map(fieldHTML).join("")}
+    <div class="actions">
+      ${history.length ? `<button type="button" class="secondary" id="back">Back</button>` : "<span></span>"}
+      <button type="submit" class="primary">${s.next(answers) === "result" ? "See my result" : "Next"}</button>
+    </div>
+  </form>`;
+  const form = app.querySelector("form");
+  form.addEventListener("change", e => {
+    const f = s.fields.find(x => x.id === e.target.name);
+    if (f) answers[f.id] = f.type === "scale" ? Number(e.target.value) : e.target.value;
+    if (current === "phase") form.querySelector(".primary").textContent = "Next";
+  });
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const missing = s.fields.filter(f => answers[f.id] === undefined);
+    if (missing.length) { showErrors = true; render(); const first = app.querySelector(`[name="${missing[0].id}"]`); first && first.focus(); return; }
+    showErrors = false;
+    history.push(current);
+    current = s.next(answers);
+    render();
+    app.querySelector("h2").focus?.();
+    window.scrollTo({ top: 0 });
+  });
+  const back = document.getElementById("back");
+  if (back) back.addEventListener("click", goBack);
+}
+
+function goBack() {
+  showErrors = false;
+  current = history.pop();
+  // Drop answers from the path we leave, so a different branch starts clean.
+  if (current === "phase") { delete answers.goal; delete answers.problem; delete answers.solution; }
+  render();
+}
+
+function renderResult() {
+  setTrail("result");
+  const m = recommend(answers);
+  const info = METHODS[m];
+  const rows = [["Where are you in your project?", answers.phase], ["Main goal", answers.goal]];
+  if (answers.problem !== undefined) rows.push(["Knowledge of the problem (0–5)", answers.problem]);
+  rows.push(["Knowledge of possible solutions (0–5)", answers.solution]);
+  app.innerHTML = `<section class="result screen" aria-live="polite">
+    <div class="verdict"><span class="tag">Suggested research approach</span><strong tabindex="-1" id="verdict">${m}</strong></div>
+    <p>${esc(info.why)}</p>
+    <div><h3>Methods to consider</h3><ul>${info.methods.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+    <div><h3>Your answers</h3><dl>${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></div>
+    <p class="note">This is a starting point. Combine it with your team’s constraints: time, budget and access to users.</p>
+    <div class="actions"><button type="button" class="secondary" id="back">Back</button><button type="button" class="primary" id="restart">Start again</button></div>
+  </section>`;
+  document.getElementById("back").addEventListener("click", goBack);
+  document.getElementById("restart").addEventListener("click", () => { answers = {}; history = []; current = "phase"; render(); });
+  document.getElementById("verdict").focus();
+}
+
+render();
+</script>
+</body>
+</html>
